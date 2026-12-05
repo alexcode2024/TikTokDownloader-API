@@ -15,21 +15,25 @@ if TYPE_CHECKING:
 class Hot(API):
     board_params = (
         SimpleNamespace(
+            key="hot",
             name=_("抖音热榜"),
             type=0,
             sub_type="",
         ),
         SimpleNamespace(
+            key="entertainment",
             name=_("娱乐榜"),
             type=2,
             sub_type=2,
         ),
         SimpleNamespace(
+            key="society",
             name=_("社会榜"),
             type=2,
             sub_type=4,
         ),
         SimpleNamespace(
+            key="challenge",
             name=_("挑战榜"),
             type=2,
             sub_type="hotspot_challenge",
@@ -78,11 +82,16 @@ class Hot(API):
         method="GET",
         headers: dict = None,
         *args,
+        board: int | None = None,
         **kwargs,
     ):
+        if board is not None and board not in range(len(self.board_params)):
+            raise ValueError("Invalid hot board index")
         self.time = f"{datetime.now():%Y_%m_%d_%H_%M_%S}"
         self.set_referer(referer)
         for index, space in enumerate(self.board_params):
+            if board is not None and index != board:
+                continue
             self.index = index
             self.text = _("{space_name}数据").format(space_name=space.name)
             await self.run_single(

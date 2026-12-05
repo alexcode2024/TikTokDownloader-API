@@ -2,7 +2,7 @@
 
 适用仓库：<https://github.com/alexcode2024/TikTokDownloader-API>
 
-接口代码基线：`115f6a0`；核对日期：2026-12-05。本文描述该版本的实际行为，适合交给其他项目的开发者对接。后续升级应重新核对请求模型和返回字段。
+原接口代码基线：`115f6a0`；2026-12-05 增加 `POST /douyin/hot` 并同步核对。本文描述当前代码的实际行为，适合交给其他项目的开发者对接。后续升级应重新核对请求模型和返回字段。
 
 配套文件：[OpenAPI 3.1 接口定义](openapi.douyin.json)，可导入支持 OpenAPI 的 Apifox、Postman 或接口开发工具。该文件依据当前 FastAPI 路由和 Pydantic 模型生成，补充了鉴权、响应示例和整理后数据的字段说明；线上原生定义仍以服务的 `/openapi.json` 为准。
 
@@ -28,6 +28,7 @@
 16. [完整对接示例](#16-完整对接示例)
 17. [配置管理接口](#17-配置管理接口)
 18. [已验证范围与代码依据](#18-已验证范围与代码依据)
+19. [热榜接口](#19-热榜接口)
 
 ## 1. 服务地址与调用约定
 
@@ -133,6 +134,7 @@ curl 'http://127.0.0.1:5555/token' \
 | POST | `/douyin/search/video` | 视频关键词搜索 | 整理模式为作品数组，原始模式为搜索条目数组 |
 | POST | `/douyin/search/user` | 用户关键词搜索 | 用户对象数组 |
 | POST | `/douyin/search/live` | 直播关键词搜索 | 直播搜索对象数组 |
+| POST | `/douyin/hot` | 抖音热榜、娱乐榜、社会榜、挑战榜 | 含 `collection_time`、`boards` 的对象，见第 19 节 |
 
 服务还提供 `GET /token`、`GET /settings`、`POST /settings`。本文不涵盖 `/tiktok/` 路由。
 
@@ -768,6 +770,7 @@ HTTP 422 示例：
 
 - 搜索和评论/回复在 `source=false` 时会进入相应记录器；`source=true` 通常跳过整理和该记录器。
 - 详情的整理路径使用详情记录器；账号、合集的 API 整理路径明确使用空写入器，因此不能把所有 API 都视为一定生成 CSV。
+- 热榜在 `source=false` 时按榜单进入热榜记录器，使用服务端配置的存储格式；`source=true` 跳过该记录器。
 - 分享、直播详情不通过上述 CSV 记录流程。
 - CSV 采用追加写入，相同作品多次采集会重复追加；调用方需要自行去重。
 - 响应没有导出路径字段，客户端不能从 JSON 得到文件路径。
@@ -899,7 +902,9 @@ print(f"已保存 {len(records)} 条评论及回复")
 
 2026-12-05 使用用户配置的真实 Cookie 和 Chrome 158 User-Agent，验证了综合搜索、视频搜索、顶层评论、自动回复及对应 CSV 导出：视频搜索返回 5 条，搜索结果中的一个视频采集到 10 条顶层评论和 22 条回复；另一个视频采集到 10 条顶层评论和 4 条回复。详见 [真实测试报告](LIVE_TEST_RESULT.md)。其他路由已有代码实现，但未逐一证明当前平台都能成功返回数据。
 
-主题采集通过关键词搜索完成，没有已实现的独立 `#话题/挑战` 采集接口。当前也没有公开的热榜、账号粉丝/关注列表、评论发布、点赞、异步任务、导出文件下载等 API。内部存在某个采集类，不代表已经开放相应 HTTP 路由。
+同日新增的 `POST /douyin/hot` 已完成真实调用验证：`board=all` 返回抖音热榜 51 条、娱乐榜 50 条、社会榜 50 条、挑战榜 50 条，共 201 条整理记录。数量是本次快照的实测值，不是固定条数承诺。另有本地回归测试覆盖榜单选择、Token 鉴权、参数校验、原始/整理模式、部分榜单失败和空结果。
+
+主题采集通过关键词搜索完成，没有已实现的独立 `#话题/挑战` 采集接口。挑战榜只提供热点词条，不等于采集挑战中的全部作品。当前也没有公开的账号粉丝/关注列表、评论发布、点赞、异步任务、导出文件下载等 API。内部存在某个采集类，不代表已经开放相应 HTTP 路由。
 
 | 内容 | 代码位置 |
 | --- | --- |
@@ -912,3 +917,104 @@ print(f"已保存 {len(records)} 条评论及回复")
 | 导出行为 | `src/storage/`、`src/application/main_terminal.py` |
 
 对接方应保留对空数据、字段缺失、媒体地址过期和平台接口变更的处理；本文描述当前实现，不承诺采集全部搜索结果或全部评论。
+
+## 19. 热榜接口
+
+**URL：`POST /douyin/hot`**
+
+获取抖音当前榜单快照。请求使用 JSON，沿用第 2 节的 `token` 请求头鉴权。传入 `{}` 默认获取抖音热榜。
+
+### 19.1 请求参数
+
+| 参数 | JSON 类型 | 必填 | 默认值 | 含义 |
+| --- | --- | --- | --- | --- |
+| `board` | string | 否 | `"hot"` | 榜单类型，见下表；不接受整数或 null |
+| `source` | boolean | 否 | `false` | `false` 返回整理后的词条；`true` 保留原始词条字段 |
+| `proxy` | string | 否 | `""` | 可选代理，省略时使用服务端已建立客户端的代理配置 |
+| `cookie` | string | 否 | `""` | 兼容通用请求模型；现有热榜采集器明确使用空 Cookie 请求，此字段不用于热榜登录 |
+
+| `board` | 榜单 | 采集范围 |
+| --- | --- | --- |
+| `hot` | 抖音热榜 | 仅请求该榜单 |
+| `entertainment` | 娱乐榜 | 仅请求该榜单 |
+| `society` | 社会榜 | 仅请求该榜单 |
+| `challenge` | 挑战榜 | 仅请求该榜单 |
+| `all` | 全部 | 依次请求上述四个榜单，合并后返回 |
+
+该接口没有 `pages`、`count`、`offset` 参数，也不返回分页游标。结果数量取决于抖音当时返回的榜单内容；未声明的请求字段会被模型忽略。不要固定假设每榜恰好 50 条。
+
+### 19.2 调用示例
+
+```bash
+curl 'http://192.168.1.230:5555/douyin/hot' \
+  -H 'Content-Type: application/json' \
+  -H 'token: YOUR_API_TOKEN' \
+  -d '{"board":"all","source":false}'
+```
+
+将 IP 和 Token 替换为实际部署配置。只取抖音热榜时，将请求体改为 `{"board":"hot"}`；获取社会榜原始条目时使用 `{"board":"society","source":true}`。
+
+### 19.3 返回值
+
+下面是使用合成词条的结构示例；真实响应可能包含更多条目和榜单。
+
+```json
+{
+  "message": "获取热榜数据成功！",
+  "data": {
+    "collection_time": "2026_12_05_12_00_00",
+    "boards": [
+      {
+        "board": "hot",
+        "name": "抖音热榜",
+        "items": [
+          {
+            "position": "1",
+            "sentence_id": "1234567890123456789",
+            "word": "示例热点关键词",
+            "video_count": "120",
+            "event_time": "2026-12-05 11:30:00",
+            "view_count": "3000000",
+            "hot_value": "9000000",
+            "cover": "https://example.com/hot-cover.jpg"
+          }
+        ]
+      }
+    ]
+  },
+  "params": {"cookie":"","proxy":"","source":false,"board":"hot"},
+  "time": "2026-12-05 12:00:01"
+}
+```
+
+| 返回字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `data.collection_time` | string | 本次采集开始的服务端本地时间，格式固定为 `YYYY_MM_DD_HH_MM_SS` |
+| `data.boards` | array | 成功取得非空数据的榜单列表 |
+| `boards[].board` | string | 稳定榜单标识：`hot`、`entertainment`、`society`、`challenge`；建议用于程序判断 |
+| `boards[].name` | string | 榜单显示名称，可能受服务端语言影响 |
+| `boards[].items` | array | 该榜单词条；结构受 `source` 控制 |
+
+`source=false` 时，每个词条包含以下整理字段：
+
+| 词条字段 | 常见 JSON 类型 | 含义 |
+| --- | --- | --- |
+| `position` | string | 上游排名；缺失时通常为 `"-1"` |
+| `sentence_id` | string | 热点词条 ID，建议按字符串处理；上游缺失时可能为空 |
+| `word` | string | 热点关键词，可传给视频搜索的 `keyword` |
+| `video_count` | string | 相关视频数量；缺失时通常为 `"-1"` |
+| `event_time` | string | 上游事件时间，按服务端 `date_format` 格式化；不是本次采集时间 |
+| `view_count` | string | 浏览数量；缺失时通常为 `"-1"` |
+| `hot_value` | string | 热度值；缺失时通常为 `"-1"` |
+| `cover` | string | 封面地址，可能为空或失效 |
+
+`source=true` 时，`items` 保留上游 `data.word_list` 中的原始词条，包括数值形式的排名、数量、Unix 时间戳和嵌套的 `word_cover` 等；不保证各榜单字段完全一致。外层仍为本项目的 `message/data/params/time`，不是抖音完整响应。
+
+### 19.4 空结果、导出和后续搜索
+
+- `board=all` 时，空榜单或失败榜单会被省略，可能只返回部分榜单。调用方应比较 `boards[].board` 与期望集合；目前没有逐榜错误列表。
+- 所选榜单均未取得非空数据时，返回 HTTP 200、`data=null`；不要仅根据 HTTP 状态判断采集成功。
+- Token 缺失或无效时返回 HTTP 403；不支持的 `board` 返回 HTTP 422。
+- `source=false` 会按现有热榜记录流程写入服务端配置的 CSV、XLSX 或 SQLite 等存储；未启用存储时仅返回数据。`source=true` 跳过热榜记录器，接口不返回文件附件。
+- 热榜快照不提供历史榜单。需要历史记录时，由调用方定时采集并保存 `collection_time`、`board`、`sentence_id` 等字段。
+- 从 `items[].word` 提取关键词后，调用 `/douyin/search/video` 搜索视频，再使用视频 ID 调用 `/douyin/comment` 采集评论。热榜本身不保证返回视频 ID。

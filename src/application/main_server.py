@@ -13,6 +13,7 @@ from ..custom import (
     VERSION_BETA,
     is_valid_token,
 )
+from ..interface import Hot
 from ..models import (
     Account,
     AccountTiktok,
@@ -21,6 +22,7 @@ from ..models import (
     Detail,
     DetailTikTok,
     GeneralSearch,
+    HotQuery,
     Live,
     LiveSearch,
     LiveTikTok,
@@ -396,6 +398,49 @@ class APIServer(TikTok):
             ):
                 return self.success_response(extract, data)
             return self.failed_response(extract)
+
+        @self.server.post(
+            "/douyin/hot",
+            summary=_("获取抖音热榜数据"),
+            description=dedent("""
+                获取当前榜单快照，无分页参数。
+
+                - **board**: hot（默认）、entertainment、society、challenge 或 all
+                - **source**: false 返回整理字段，true 返回原始热榜条目
+                - **proxy**: 可选代理地址
+                - **cookie**: 兼容通用参数；现有热榜采集器使用空 Cookie 请求
+
+                data 包含 collection_time 和 boards；每个榜单包含 board、name 和 items。
+                board 是稳定标识，name 可能随服务端语言变化。
+                all 模式仅返回采集到非空数据的榜单；全部失败时 data 为 null。
+                """),
+            tags=[_("抖音")],
+            response_model=DataResponse,
+        )
+        async def handle_hot(extract: HotQuery, token: str = Depends(token_dependency)):
+            indexes = {space.key: index for index, space in enumerate(Hot.board_params)}
+            collection_time, boards = await self._deal_hot_data(
+                source=extract.source,
+                cookie=extract.cookie,
+                proxy=extract.proxy,
+                board=None if extract.board == "all" else indexes[extract.board],
+            )
+            data = None
+            if boards:
+                keys = {space.name: space.key for space in Hot.board_params}
+                data = {
+                    "collection_time": collection_time,
+                    "boards": [
+                        {"board": keys[name], "name": name, "items": items}
+                        for board in boards
+                        for name, items in board.items()
+                    ],
+                }
+            return DataResponse(
+                message=_("获取热榜数据成功！") if data else _("未获取到热榜数据！"),
+                data=data,
+                params=extract.model_dump(),
+            )
 
         @self.server.post(
             "/douyin/search/general",

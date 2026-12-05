@@ -100,6 +100,8 @@
 
 > **启动该模式后，访问 `http://127.0.0.1:5555/docs` 或者 `http://127.0.0.1:5555/redoc` 可以查阅自动生成的文档！**
 
+第三方项目对接请查阅 [抖音接口说明](docs/DOUYIN_API_REFERENCE.md)。新增的 [`POST /douyin/hot`](docs/DOUYIN_API_REFERENCE.md#19-热榜接口) 支持获取抖音热榜、娱乐榜、社会榜、挑战榜，沿用 `token` 请求头鉴权。
+
 ### API 调用示例代码
 
 ```python

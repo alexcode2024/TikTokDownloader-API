@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TikTokDownloader-API 抖音接口",
-    "version": "115f6a0",
-    "description": "2026-12-05 对接快照。业务接口使用 POST JSON 和 token 请求头。服务端完成分页后合并返回；HTTP 200 不保证取得数据。source=false 为整理字段，source=true 为原始条目，不是抖音整份分页响应。返回字段和调用限制详见配套中文文档。此定义为离线对接文档，未修改服务端原生 OpenAPI。",
+    "version": "115f6a0+hot",
+    "description": "2026-12-05 对接快照。业务接口使用 POST JSON 和 token 请求头。服务端完成分页后合并返回；HTTP 200 不保证取得数据。source=false 为整理字段，source=true 为原始条目，不是抖音整份分页响应。返回字段和调用限制详见配套中文文档。此定义为离线对接文档，未修改服务端原生 OpenAPI。 同日新增 POST /douyin/hot，支持四种榜单、原始词条和整理结果；参数及热榜结果以新增路由代码为准。",
     "x-code-baseline": "115f6a0f10c7f84eedd2fe0bcf2fb34ee6796ae4"
   },
   "paths": {
@@ -1139,6 +1139,169 @@
                         "channel": 3
                       },
                       "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/hot": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "获取抖音热榜数据",
+        "description": "获取当前榜单快照，无分页参数。\n\n- **board**: hot（默认）、entertainment、society、challenge 或 all\n- **source**: false 返回整理字段，true 返回原始热榜条目\n- **proxy**: 可选代理地址\n- **cookie**: 兼容通用参数；现有热榜采集器使用空 Cookie 请求\n\ndata 包含 collection_time 和 boards；每个榜单包含 board、name 和 items。\nboard 是稳定标识，name 可能随服务端语言变化。\nall 模式仅返回采集到非空数据的榜单；全部失败时 data 为 null。",
+        "operationId": "handle_hot_douyin_hot_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HotQuery"
+              },
+              "examples": {
+                "default": {
+                  "summary": "默认抖音热榜",
+                  "value": {}
+                },
+                "all": {
+                  "summary": "全部榜单",
+                  "value": {
+                    "board": "all",
+                    "source": false
+                  }
+                },
+                "source": {
+                  "summary": "社会榜原始词条",
+                  "value": {
+                    "board": "society",
+                    "source": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotResponse"
+                },
+                "examples": {
+                  "normalized": {
+                    "summary": "整理模式（合成示例）",
+                    "value": {
+                      "message": "获取热榜数据成功！",
+                      "data": {
+                        "collection_time": "2026_12_05_12_00_00",
+                        "boards": [
+                          {
+                            "board": "hot",
+                            "name": "抖音热榜",
+                            "items": [
+                              {
+                                "position": "1",
+                                "sentence_id": "1234567890123456789",
+                                "word": "示例热点关键词",
+                                "video_count": "120",
+                                "event_time": "2026-12-05 11:30:00",
+                                "view_count": "3000000",
+                                "hot_value": "9000000",
+                                "cover": "https://example.com/hot-cover.jpg"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "board": "hot"
+                      },
+                      "time": "2026-12-05 12:00:01"
+                    }
+                  },
+                  "source": {
+                    "summary": "原始词条模式（合成示例）",
+                    "value": {
+                      "message": "获取热榜数据成功！",
+                      "data": {
+                        "collection_time": "2026_12_05_12_00_00",
+                        "boards": [
+                          {
+                            "board": "hot",
+                            "name": "抖音热榜",
+                            "items": [
+                              {
+                                "position": 1,
+                                "sentence_id": "1234567890123456789",
+                                "word": "示例热点关键词",
+                                "video_count": 120,
+                                "event_time": 1796441400,
+                                "view_count": 3000000,
+                                "hot_value": 9000000,
+                                "word_cover": {
+                                  "url_list": [
+                                    "https://example.com/hot-cover.jpg"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": true,
+                        "board": "hot"
+                      },
+                      "time": "2026-12-05 12:00:01"
+                    }
+                  },
+                  "empty": {
+                    "summary": "所选榜单均未取得数据",
+                    "value": {
+                      "message": "未获取到热榜数据！",
+                      "data": null,
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "board": "hot"
+                      },
+                      "time": "2026-12-05 12:00:01"
                     }
                   }
                 }
@@ -3425,6 +3588,201 @@
             }
           }
         ]
+      },
+      "HotQuery": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": ""
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": ""
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false
+          },
+          "board": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "entertainment",
+              "society",
+              "challenge",
+              "all"
+            ],
+            "title": "Board",
+            "default": "hot"
+          }
+        },
+        "type": "object",
+        "title": "HotQuery",
+        "description": "board 默认 hot，all 依次获取四榜。热榜不分页；cookie 仅兼容通用模型，采集器使用空 Cookie。"
+      },
+      "HotWord": {
+        "type": "object",
+        "title": "整理后的热榜词条",
+        "description": "source=false 的词条结构。计数和排名整理为字符串；source=true 保留上游字段及类型。",
+        "properties": {
+          "position": {
+            "type": "string",
+            "description": "排名，缺失时为 -1"
+          },
+          "sentence_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "description": "热点词条 ID，建议按字符串处理"
+          },
+          "word": {
+            "type": "string",
+            "description": "可用于后续视频搜索的关键词"
+          },
+          "video_count": {
+            "type": "string",
+            "description": "相关视频数量，缺失时为 -1"
+          },
+          "event_time": {
+            "type": "string",
+            "description": "按服务端 date_format 格式化的事件时间"
+          },
+          "view_count": {
+            "type": "string",
+            "description": "浏览数量，缺失时为 -1"
+          },
+          "hot_value": {
+            "type": "string",
+            "description": "热度，缺失时为 -1"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面地址，可能为空"
+          }
+        },
+        "required": [
+          "position",
+          "sentence_id",
+          "word",
+          "video_count",
+          "event_time",
+          "view_count",
+          "hot_value",
+          "cover"
+        ]
+      },
+      "HotBoard": {
+        "type": "object",
+        "title": "热榜分组",
+        "properties": {
+          "board": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "entertainment",
+              "society",
+              "challenge"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名称，受服务端语言配置影响"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/HotWord"
+                },
+                {
+                  "type": "object",
+                  "description": "source=true 的上游原始词条",
+                  "additionalProperties": true
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "board",
+          "name",
+          "items"
+        ]
+      },
+      "HotData": {
+        "type": "object",
+        "title": "热榜采集结果",
+        "properties": {
+          "collection_time": {
+            "type": "string",
+            "description": "采集开始时间，服务端本地时间 YYYY_MM_DD_HH_MM_SS"
+          },
+          "boards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HotBoard"
+            },
+            "description": "仅包含非空榜单；all 模式可能只取得部分榜单"
+          }
+        },
+        "required": [
+          "collection_time",
+          "boards"
+        ]
+      },
+      "HotResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HotData"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "全部失败或为空时为 null；HTTP 200 不保证采集成功"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "格式化后的时间字符串",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "params",
+          "time"
+        ],
+        "title": "热榜接口响应",
+        "description": "统一数据响应。HTTP 200 时 data 也可能为 null；没有统一业务 code、total、has_more 或 next_cursor。message 受语言配置影响。params 回显含默认值的请求参数，可能含请求 Cookie。"
       }
     },
     "securitySchemes": {

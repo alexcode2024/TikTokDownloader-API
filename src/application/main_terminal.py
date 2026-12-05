@@ -2038,19 +2038,20 @@ class TikTok:
         source=False,
         cookie: str = None,
         proxy: str = None,
+        board: int | None = None,
     ):
-        time_, board = await Hot(
+        time_, boards = await Hot(
             self.parameter,
             cookie,
             proxy,
-        ).run()
-        if not any(board):
+        ).run(board=board)
+        if not any(boards):
             return None, None
         if source:
-            return time_, [{Hot.board_params[i].name: j} for i, j in board]
+            return time_, [{Hot.board_params[i].name: j} for i, j in boards]
         root, params, logger = self.record.run(self.parameter, type_="hot")
         data = []
-        for i, j in board:
+        for i, j in boards:
             name = _("热榜数据_{time}_{name}").format(
                 time=time_, name=Hot.board_params[i].name
             )

@@ -373,6 +373,23 @@ curl -X POST "http://your-server:5555/douyin/account" \
 
 ---
 
+### 8. 获取抖音热榜
+
+**接口**：`POST /douyin/hot`，需要 `token` 请求头。
+
+```bash
+curl 'http://your-server:5555/douyin/hot' \
+  -H 'Content-Type: application/json' \
+  -H 'token: YOUR_API_TOKEN' \
+  -d '{"board":"hot","source":false}'
+```
+
+`board` 默认 `hot`，还支持 `entertainment`（娱乐榜）、`society`（社会榜）、`challenge`（挑战榜）、`all`（全部榜单）。支持可选的 `source`、`proxy` 通用参数；当前采集器使用空 Cookie。该接口获取当前快照，无分页参数。
+
+响应 `data` 为 `{"collection_time":"...","boards":[{"board":"hot","name":"抖音热榜","items":[...]}]}`。`source=false` 返回整理词条，包含 `position`、`sentence_id`、`word`、`video_count`、`event_time`、`view_count`、`hot_value`、`cover`；`source=true` 返回原始词条。
+
+全部失败或为空时 HTTP 200、`data=null`；`all` 可能仅返回部分榜单。完整参数、返回示例和导出规则见 [热榜接口说明](DOUYIN_API_REFERENCE.md#19-热榜接口)。
+
 ## TikTok API
 
 ### 1. 获取分享链接重定向地址
