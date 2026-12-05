@@ -1,0 +1,3454 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TikTokDownloader-API 抖音接口",
+    "version": "115f6a0",
+    "description": "2026-12-05 对接快照。业务接口使用 POST JSON 和 token 请求头。服务端完成分页后合并返回；HTTP 200 不保证取得数据。source=false 为整理字段，source=true 为原始条目，不是抖音整份分页响应。返回字段和调用限制详见配套中文文档。此定义为离线对接文档，未修改服务端原生 OpenAPI。",
+    "x-code-baseline": "115f6a0f10c7f84eedd2fe0bcf2fb34ee6796ae4"
+  },
+  "paths": {
+    "/token": {
+      "get": {
+        "tags": [
+          "Project"
+        ],
+        "summary": "Test token validity",
+        "description": "验证本项目 API Token，不验证抖音 Cookie。HTTP 200 且 data=null 为正常成功响应。",
+        "operationId": "handle_test_token_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse"
+                },
+                "example": {
+                  "message": "验证成功！",
+                  "data": null,
+                  "params": null,
+                  "time": "2026-12-05 12:00:00"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings": {
+      "post": {
+        "tags": [
+          "Configuration"
+        ],
+        "summary": "Update project global configuration",
+        "description": "管理接口，使用同一 Token。直接返回 Settings 对象，可能含 Cookie，不能向其他项目的前端暴露。POST 更新当前进程参数并重建 HTTP 客户端，不直接持久化 settings.json。",
+        "operationId": "handle_settings_settings_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              },
+              "example": {
+                "storage_format": "csv",
+                "timeout": 15,
+                "max_retry": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Configuration"
+        ],
+        "summary": "Retrieve project global configuration",
+        "description": "管理接口，使用同一 Token。直接返回 Settings 对象，可能含 Cookie，不能向其他项目的前端暴露。读取当前参数；不是 DataResponse 外壳。",
+        "operationId": "get_settings_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/share": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve the complete link for the shared link redirect",
+        "description": "解析分享文本并返回完整 URL；失败 url=null，没有 data 字段。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_share_douyin_share_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortUrl"
+              },
+              "example": {
+                "text": "https://v.douyin.com/EXAMPLE/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "请求链接成功！",
+                      "url": "https://www.douyin.com/video/7714211776660835619",
+                      "params": {
+                        "text": "https://v.douyin.com/EXAMPLE/",
+                        "proxy": ""
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/detail": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve data for a single works",
+        "description": "单个作品详情。source=false 为整理对象，source=true 为原始作品对象；不直接返回视频文件流。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_detail_douyin_detail_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Detail"
+              },
+              "example": {
+                "detail_id": "7714211776660835619"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": {
+                        "id": "7714211776660835619",
+                        "desc": "示例作品",
+                        "type": "视频",
+                        "create_timestamp": 1796443200,
+                        "create_time": "2026-12-05 12:00:00",
+                        "collection_time": "2026-12-05 12:00:00",
+                        "downloads": "https://media.example.com/example.mp4",
+                        "share_url": "https://www.douyin.com/video/7714211776660835619",
+                        "nickname": "示例作者",
+                        "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                        "comment_count": 123,
+                        "is_top": 0
+                      },
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "detail_id": "7714211776660835619"
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/account": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve account works data",
+        "description": "账号发布/喜欢作品。post 的 pages 不生效；用 max_count 和日期限制。sort=1 仅对已采集结果排序。账号映射已存在时可能 HTTP 200、data=null。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_account_douyin_account_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Account"
+              },
+              "example": {
+                "sec_user_id": "MS4wLjABAAAA_EXAMPLE",
+                "tab": "post",
+                "max_count": 100,
+                "earliest": "2026/01/01",
+                "latest": "2026/12/05"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkListResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "id": "7714211776660835619",
+                          "desc": "示例作品",
+                          "type": "视频",
+                          "create_timestamp": 1796443200,
+                          "create_time": "2026-12-05 12:00:00",
+                          "collection_time": "2026-12-05 12:00:00",
+                          "downloads": "https://media.example.com/example.mp4",
+                          "share_url": "https://www.douyin.com/video/7714211776660835619",
+                          "nickname": "示例作者",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                          "comment_count": 123,
+                          "is_top": 0
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "sec_user_id": "MS4wLjABAAAA_EXAMPLE",
+                        "tab": "post",
+                        "earliest": "2026/01/01",
+                        "latest": "2026/12/05",
+                        "pages": null,
+                        "cursor": 0,
+                        "count": 18,
+                        "max_count": 100,
+                        "sort": 0
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/mix": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve mix works data",
+        "description": "合集作品数组。mix_id/detail_id 至少一个非空，同时传优先 mix_id；均为空返回业务错误。没有 pages/max_count 参数。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_mix_douyin_mix_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Mix"
+              },
+              "example": {
+                "mix_id": "1234567890123456789"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkListResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "id": "7714211776660835619",
+                          "desc": "示例作品",
+                          "type": "视频",
+                          "create_timestamp": 1796443200,
+                          "create_time": "2026-12-05 12:00:00",
+                          "collection_time": "2026-12-05 12:00:00",
+                          "downloads": "https://media.example.com/example.mp4",
+                          "share_url": "https://www.douyin.com/video/7714211776660835619",
+                          "nickname": "示例作者",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                          "comment_count": 123,
+                          "is_top": 0
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "mix_id": "1234567890123456789",
+                        "detail_id": null,
+                        "cursor": 0,
+                        "count": 12
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/live": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve live stream data",
+        "description": "直播详情对象，实际应传非空 web_rid；不是直播录制接口。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_live_douyin_live_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Live"
+              },
+              "example": {
+                "web_rid": "123456789012"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": {
+                        "status": 2,
+                        "nickname": "示例主播",
+                        "title": "示例直播间",
+                        "flv_pull_url": {
+                          "FULL_HD1": "https://media.example.com/live.flv"
+                        },
+                        "hls_pull_url_map": {
+                          "FULL_HD1": "https://media.example.com/live.m3u8"
+                        },
+                        "cover": "https://media.example.com/cover.jpg",
+                        "total_user_str": "1.2万",
+                        "user_count_str": "100"
+                      },
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "web_rid": "123456789012"
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/comment": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve work comments data",
+        "description": "顶层评论与可选回复的扁平数组。pages 与每条评论的 reply_pages 独立。评论记录不自动附带 detail_id。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_comment_douyin_comment_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Comment"
+              },
+              "example": {
+                "detail_id": "7714211776660835619",
+                "pages": 2,
+                "count": 5,
+                "reply": true,
+                "reply_pages": 2,
+                "count_reply": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentListResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "cid": "7714335497253962545",
+                          "text": "示例评论",
+                          "create_timestamp": 1796443200,
+                          "create_time": "2026-12-05 12:00:00",
+                          "collection_time": "2026-12-05 12:00:00",
+                          "reply_id": "0",
+                          "reply_to_reply_id": "0",
+                          "reply_comment_total": 2,
+                          "digg_count": 12,
+                          "nickname": "示例用户",
+                          "uid": "1234567890123456789",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE"
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "detail_id": "7714211776660835619",
+                        "pages": 2,
+                        "cursor": 0,
+                        "count": 5,
+                        "count_reply": 3,
+                        "reply": true,
+                        "reply_pages": 2
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/reply": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve comment replies data",
+        "description": "某条评论的回复数组；使用 pages/count，不使用 reply_pages/count_reply。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_reply_douyin_reply_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reply"
+              },
+              "example": {
+                "detail_id": "7714211776660835619",
+                "comment_id": "7714335497253962545",
+                "pages": 2,
+                "count": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentListResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "cid": "7714335497253962546",
+                          "text": "示例评论",
+                          "create_timestamp": 1796443200,
+                          "create_time": "2026-12-05 12:00:00",
+                          "collection_time": "2026-12-05 12:00:00",
+                          "reply_id": "7714335497253962545",
+                          "reply_to_reply_id": "0",
+                          "reply_comment_total": 0,
+                          "digg_count": 12,
+                          "nickname": "示例用户",
+                          "uid": "1234567890123456789",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE"
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "detail_id": "7714211776660835619",
+                        "comment_id": "7714335497253962545",
+                        "pages": 2,
+                        "cursor": 0,
+                        "count": 3
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/search/general": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve general search data",
+        "description": "综合关键词搜索。整理模式从受支持的卡片提取作品，原始条目数与整理结果数可能不同。内部自动分页，无下一页元数据。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_search_general_douyin_search_general_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneralSearch"
+              },
+              "example": {
+                "keyword": "新能源汽车",
+                "pages": 2,
+                "count": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkListResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "id": "7714211776660835619",
+                          "desc": "示例作品",
+                          "type": "视频",
+                          "create_timestamp": 1796443200,
+                          "create_time": "2026-12-05 12:00:00",
+                          "collection_time": "2026-12-05 12:00:00",
+                          "downloads": "https://media.example.com/example.mp4",
+                          "share_url": "https://www.douyin.com/video/7714211776660835619",
+                          "nickname": "示例作者",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                          "comment_count": 123,
+                          "is_top": 0
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "keyword": "新能源汽车",
+                        "pages": 2,
+                        "offset": 0,
+                        "count": 10,
+                        "channel": 0,
+                        "sort_type": 0,
+                        "publish_time": 0,
+                        "duration": 0,
+                        "search_range": 0,
+                        "content_type": 0
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/search/video": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve video search data",
+        "description": "视频关键词搜索。count/pages 为请求目标，非实际数量保证。source=true 返回搜索条目，常见作品在 aweme_info 中。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_search_video_douyin_search_video_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSearch"
+              },
+              "example": {
+                "keyword": "新能源汽车",
+                "pages": 5,
+                "count": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkListResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "id": "7714211776660835619",
+                          "desc": "示例作品",
+                          "type": "视频",
+                          "create_timestamp": 1796443200,
+                          "create_time": "2026-12-05 12:00:00",
+                          "collection_time": "2026-12-05 12:00:00",
+                          "downloads": "https://media.example.com/example.mp4",
+                          "share_url": "https://www.douyin.com/video/7714211776660835619",
+                          "nickname": "示例作者",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                          "comment_count": 123,
+                          "is_top": 0
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "keyword": "新能源汽车",
+                        "pages": 5,
+                        "offset": 0,
+                        "count": 20,
+                        "channel": 1,
+                        "sort_type": 0,
+                        "publish_time": 0,
+                        "duration": 0,
+                        "search_range": 0
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/search/user": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve user search data",
+        "description": "用户搜索。整理记录的 sec_uid 可作为账号接口 sec_user_id；原始条目资料常位于 user_info。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_search_user_douyin_search_user_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSearch"
+              },
+              "example": {
+                "keyword": "新能源汽车",
+                "douyin_user_fans": 0,
+                "douyin_user_type": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSearchResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "uid": "1234567890123456789",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                          "nickname": "示例用户",
+                          "avatar": "https://media.example.com/avatar.jpg",
+                          "follower_count": 1000,
+                          "total_favorited": 2000
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "keyword": "新能源汽车",
+                        "pages": 1,
+                        "offset": 0,
+                        "count": 10,
+                        "channel": 2,
+                        "douyin_user_fans": 0,
+                        "douyin_user_type": 2
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/douyin/search/live": {
+      "post": {
+        "tags": [
+          "DouYin"
+        ],
+        "summary": "Retrieve live search data",
+        "description": "直播搜索返回主播信息与 room_id，不保证提供 web_rid 或流地址。\n\n详情见配套 DOUYIN_API_REFERENCE.md。HTTP 200 也可能表示未取得数据，message 为可翻译文本。",
+        "operationId": "handle_search_live_douyin_search_live_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveSearch"
+              },
+              "example": {
+                "keyword": "新能源汽车"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "正常返回的响应外壳；也可能是空结果或业务失败。示例为合成数据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSearchResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "合成结构示例，默认 source=false",
+                    "value": {
+                      "message": "获取数据成功！",
+                      "data": [
+                        {
+                          "room_id": "1234567890123456789",
+                          "sec_uid": "MS4wLjABAAAA_EXAMPLE",
+                          "uid": "1234567890123456789",
+                          "nickname": "示例主播"
+                        }
+                      ],
+                      "params": {
+                        "cookie": "",
+                        "proxy": "",
+                        "source": false,
+                        "keyword": "新能源汽车",
+                        "pages": 1,
+                        "offset": 0,
+                        "count": 10,
+                        "channel": 3
+                      },
+                      "time": "2026-12-05 12:00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API Token 缺失或无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                },
+                "example": {
+                  "detail": "验证失败！"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Account": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "sec_user_id": {
+            "type": "string",
+            "title": "Sec User Id",
+            "description": "用户 sec_uid，或可提取 sec_uid 的账号主页 URL。"
+          },
+          "tab": {
+            "type": "string",
+            "title": "Tab",
+            "default": "post",
+            "description": "post 发布作品；favorite 喜欢列表；其他值回退 post。"
+          },
+          "earliest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest",
+            "description": "最早发布日期：YYYY/MM/DD，或相对 latest 的非零天数；默认 2016/09/20。数值 0 使用默认日期。不是 Unix 时间戳。"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest",
+            "description": "最晚发布日期：YYYY/MM/DD，或相对今天的非零天数；默认今天。数值 0 使用默认日期。不是 Unix 时间戳。"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages",
+            "description": "仅限制 favorite 页数；null 使用服务端 max_pages。post 忽略请求 pages，请用 max_count 和日期控制。"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "default": 0,
+            "description": "起始平台游标，通常为 0。响应 params 中此值不是下一页游标。"
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count",
+            "default": 18,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          },
+          "max_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Count",
+            "description": "最大采集数量，建议为正整数；null 不限制。过滤后实际输出可能更少。"
+          },
+          "sort": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Sort",
+            "description": "0 保持平台顺序；1 对已采集作品按点赞数倒序，非全账号全局前 N 名查询。",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "sec_user_id"
+        ],
+        "title": "Account"
+      },
+      "AccountUrl": {
+        "properties": {
+          "mark": {
+            "type": "string",
+            "title": "Mark",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "tab": {
+            "type": "string",
+            "title": "Tab",
+            "default": "post"
+          },
+          "earliest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Earliest",
+            "default": ""
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Latest",
+            "default": ""
+          },
+          "enable": {
+            "type": "boolean",
+            "title": "Enable",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "AccountUrl"
+      },
+      "AuthenticationError": {
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "可翻译的认证失败说明"
+          }
+        }
+      },
+      "BrowserInfo": {
+        "properties": {
+          "User-Agent": {
+            "type": "string",
+            "title": "User-Agent",
+            "default": ""
+          },
+          "pc_libra_divert": {
+            "type": "string",
+            "title": "Pc Libra Divert",
+            "default": ""
+          },
+          "browser_language": {
+            "type": "string",
+            "title": "Browser Language",
+            "default": ""
+          },
+          "browser_platform": {
+            "type": "string",
+            "title": "Browser Platform",
+            "default": ""
+          },
+          "browser_name": {
+            "type": "string",
+            "title": "Browser Name",
+            "default": ""
+          },
+          "browser_version": {
+            "type": "string",
+            "title": "Browser Version",
+            "default": ""
+          },
+          "engine_name": {
+            "type": "string",
+            "title": "Engine Name",
+            "default": ""
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version",
+            "default": ""
+          },
+          "os_name": {
+            "type": "string",
+            "title": "Os Name",
+            "default": ""
+          },
+          "os_version": {
+            "type": "string",
+            "title": "Os Version",
+            "default": ""
+          },
+          "webid": {
+            "type": "string",
+            "title": "Webid",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "BrowserInfo"
+      },
+      "Comment": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "detail_id": {
+            "type": "string",
+            "title": "Detail Id",
+            "description": "作品 ID，使用字符串；不可用 URL 或用户 ID 替代。"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages",
+            "default": 1,
+            "description": "最大请求页数，正整数；服务端在本次 HTTP 请求内完成多页采集。"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "default": 0,
+            "description": "起始平台游标，通常为 0。响应 params 中此值不是下一页游标。"
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count",
+            "default": 20,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          },
+          "count_reply": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count Reply",
+            "default": 3,
+            "description": "自动回复每页请求数量。"
+          },
+          "reply": {
+            "type": "boolean",
+            "title": "Reply",
+            "default": false,
+            "description": "是否自动采集有回复的顶层评论下的回复。"
+          },
+          "reply_pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Reply Pages",
+            "default": 1,
+            "description": "每条顶层评论独立使用的回复页数上限；reply=true 时生效。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail_id"
+        ],
+        "title": "Comment"
+      },
+      "CommentListResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/CommentRecord"
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "整理记录、source=true 原始条目或 null；原始字段随抖音变化。"
+              }
+            }
+          }
+        ]
+      },
+      "CommentRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "source=false 时的整理字段参考；提取器未逐字段强制校验，平台缺失值可能为空字符串等。",
+        "properties": {
+          "collection_time": {
+            "type": "string",
+            "description": "采集时间，使用服务端日期格式。"
+          },
+          "create_timestamp": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Unix 秒，缺失时可能为 0。"
+          },
+          "create_time": {
+            "type": "string",
+            "description": "格式化发布时间。"
+          },
+          "uid": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者 UID。"
+          },
+          "sec_uid": {
+            "type": "string",
+            "description": "作者 sec_uid。"
+          },
+          "unique_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者公开抖音号等标识，可能为空。"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "清理后的昵称。"
+          },
+          "mark": {
+            "type": "string",
+            "description": "记录标记。"
+          },
+          "signature": {
+            "type": "string",
+            "description": "作者签名。"
+          },
+          "user_age": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "年龄信息，缺失可能为 -1。"
+          },
+          "cid": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "评论/回复 ID。"
+          },
+          "text": {
+            "type": "string",
+            "description": "评论文字。"
+          },
+          "ip_label": {
+            "type": "string",
+            "description": "IP 归属地，可能为未知。"
+          },
+          "digg_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "点赞数，缺失可能为 -1。"
+          },
+          "reply_comment_total": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "平台声明的回复总数，不是已采集数量。"
+          },
+          "reply_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "父评论关联字段，顶层通常为 0 或空。"
+          },
+          "reply_to_reply_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "被回复的回复标识，可能为 0 或空。"
+          },
+          "image": {
+            "type": "string",
+            "description": "提取的一张评论图片地址。"
+          },
+          "sticker": {
+            "type": "string",
+            "description": "表情图片地址。"
+          }
+        }
+      },
+      "DataResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "格式化后的时间字符串",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "params",
+          "time"
+        ],
+        "title": "DataResponse",
+        "description": "统一数据响应。HTTP 200 时 data 也可能为 null；没有统一业务 code、total、has_more 或 next_cursor。message 受语言配置影响。params 回显含默认值的请求参数，可能含请求 Cookie。"
+      },
+      "Detail": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "detail_id": {
+            "type": "string",
+            "title": "Detail Id",
+            "description": "作品 ID，使用字符串；不可用 URL 或用户 ID 替代。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail_id"
+        ],
+        "title": "Detail"
+      },
+      "GeneralSearch": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword",
+            "description": "非空关键词。"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages",
+            "default": 1,
+            "description": "最大请求页数，正整数；服务端在本次 HTTP 请求内完成多页采集。"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0,
+            "description": "搜索起始偏移，通常为 0；后续由服务端自动翻页。"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Count",
+            "default": 10,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          },
+          "channel": {
+            "type": "integer",
+            "const": 0,
+            "title": "Channel",
+            "default": 0,
+            "description": "当前 URL 固定的搜索类型，建议省略；不能跨路由更改。"
+          },
+          "sort_type": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Sort Type",
+            "default": 0,
+            "description": "0 综合排序；1 最多点赞；2 最新发布。"
+          },
+          "publish_time": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              7,
+              180
+            ],
+            "title": "Publish Time",
+            "default": 0,
+            "description": "0 不限；1 一天内；7 一周内；180 半年内。"
+          },
+          "duration": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Duration",
+            "default": 0,
+            "description": "0 不限；1 一分钟以内；2 一到五分钟；3 五分钟以上。"
+          },
+          "search_range": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Search Range",
+            "default": 0,
+            "description": "0 不限；1 最近看过；2 还未看过；3 关注的人。"
+          },
+          "content_type": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Content Type",
+            "default": 0,
+            "description": "0 不限；1 视频；2 图文。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keyword"
+        ],
+        "title": "GeneralSearch"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Live": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "web_rid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Web Rid",
+            "description": "直播网页路径中的 ID，实际调用应提供非空字符串；不能用 room_id 代替。"
+          }
+        },
+        "type": "object",
+        "title": "Live"
+      },
+      "LiveRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "source=false 时的整理字段参考；提取器未逐字段强制校验，平台缺失值可能为空字符串等。",
+        "properties": {
+          "status": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "平台直播状态原值。"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "主播昵称。"
+          },
+          "title": {
+            "type": "string",
+            "description": "直播标题。"
+          },
+          "flv_pull_url": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "清晰度到 FLV URL 的映射。"
+          },
+          "hls_pull_url_map": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "清晰度到 HLS URL 的映射。"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面地址。"
+          },
+          "total_user_str": {
+            "type": "string",
+            "description": "累计观众展示文本，可能含万等单位。"
+          },
+          "user_count_str": {
+            "type": "string",
+            "description": "当前观众展示文本。"
+          }
+        }
+      },
+      "LiveResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LiveRecord"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "整理记录、source=true 原始条目或 null；原始字段随抖音变化。"
+              }
+            }
+          }
+        ]
+      },
+      "LiveSearch": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword",
+            "description": "非空关键词。"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages",
+            "default": 1,
+            "description": "最大请求页数，正整数；服务端在本次 HTTP 请求内完成多页采集。"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0,
+            "description": "搜索起始偏移，通常为 0；后续由服务端自动翻页。"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Count",
+            "default": 10,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          },
+          "channel": {
+            "type": "integer",
+            "const": 3,
+            "title": "Channel",
+            "default": 3,
+            "description": "当前 URL 固定的搜索类型，建议省略；不能跨路由更改。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keyword"
+        ],
+        "title": "LiveSearch"
+      },
+      "LiveSearchRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "source=false 时的整理字段参考；提取器未逐字段强制校验，平台缺失值可能为空字符串等。",
+        "properties": {
+          "collection_time": {
+            "type": "string",
+            "description": "采集时间，使用服务端日期格式。"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "清理后的昵称。"
+          },
+          "signature": {
+            "type": "string",
+            "description": "作者签名。"
+          },
+          "uid": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者 UID。"
+          },
+          "sec_uid": {
+            "type": "string",
+            "description": "作者 sec_uid。"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像地址。"
+          },
+          "short_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "用户短 ID。"
+          },
+          "verify": {
+            "type": "string",
+            "description": "个人认证信息。"
+          },
+          "enterprise": {
+            "type": "string",
+            "description": "企业认证信息。"
+          },
+          "room_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "直播搜索内部 ID，不保证等于 web_rid。"
+          }
+        }
+      },
+      "LiveSearchResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LiveSearchRecord"
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "整理记录、source=true 原始条目或 null；原始字段随抖音变化。"
+              }
+            }
+          }
+        ]
+      },
+      "Mix": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "mix_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mix Id",
+            "description": "合集 ID；与 detail_id 至少提供一个，二者同时提供时优先 mix_id。"
+          },
+          "detail_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Id",
+            "description": "作品 ID，使用字符串；不可用 URL 或用户 ID 替代。"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "default": 0,
+            "description": "起始平台游标，通常为 0。响应 params 中此值不是下一页游标。"
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count",
+            "default": 12,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          }
+        },
+        "type": "object",
+        "title": "Mix"
+      },
+      "MixUrl": {
+        "properties": {
+          "mark": {
+            "type": "string",
+            "title": "Mark",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "enable": {
+            "type": "boolean",
+            "title": "Enable",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "MixUrl"
+      },
+      "OwnerUrl": {
+        "properties": {
+          "mark": {
+            "type": "string",
+            "title": "Mark",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "uid": {
+            "type": "string",
+            "title": "Uid",
+            "default": ""
+          },
+          "sec_uid": {
+            "type": "string",
+            "title": "Sec Uid",
+            "default": ""
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "OwnerUrl"
+      },
+      "Reply": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "detail_id": {
+            "type": "string",
+            "title": "Detail Id",
+            "description": "作品 ID，使用字符串；不可用 URL 或用户 ID 替代。"
+          },
+          "comment_id": {
+            "type": "string",
+            "title": "Comment Id",
+            "description": "顶层评论 cid，不是作品 ID。"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages",
+            "default": 1,
+            "description": "最大请求页数，正整数；服务端在本次 HTTP 请求内完成多页采集。"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "default": 0,
+            "description": "起始平台游标，通常为 0。响应 params 中此值不是下一页游标。"
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count",
+            "default": 3,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail_id",
+          "comment_id"
+        ],
+        "title": "Reply"
+      },
+      "Settings": {
+        "properties": {
+          "accounts_urls": {
+            "items": {
+              "$ref": "#/components/schemas/AccountUrl"
+            },
+            "type": "array",
+            "title": "Accounts Urls",
+            "default": []
+          },
+          "accounts_urls_tiktok": {
+            "items": {
+              "$ref": "#/components/schemas/AccountUrl"
+            },
+            "type": "array",
+            "title": "Accounts Urls Tiktok",
+            "default": []
+          },
+          "mix_urls": {
+            "items": {
+              "$ref": "#/components/schemas/MixUrl"
+            },
+            "type": "array",
+            "title": "Mix Urls",
+            "default": []
+          },
+          "mix_urls_tiktok": {
+            "items": {
+              "$ref": "#/components/schemas/MixUrl"
+            },
+            "type": "array",
+            "title": "Mix Urls Tiktok",
+            "default": []
+          },
+          "owner_url": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerUrl"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "title": "Owner Url",
+            "default": {}
+          },
+          "owner_url_tiktok": {
+            "type": "null",
+            "title": "Owner Url Tiktok"
+          },
+          "root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root"
+          },
+          "folder_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Name"
+          },
+          "name_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Format"
+          },
+          "desc_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desc Length"
+          },
+          "name_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Length"
+          },
+          "date_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Format"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split"
+          },
+          "folder_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Mode"
+          },
+          "music": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music"
+          },
+          "truncate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Truncate"
+          },
+          "storage_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Format"
+          },
+          "cookie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            ],
+            "title": "Cookie",
+            "default": ""
+          },
+          "cookie_tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            ],
+            "title": "Cookie Tiktok",
+            "default": ""
+          },
+          "dynamic_cover": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dynamic Cover"
+          },
+          "static_cover": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Static Cover"
+          },
+          "proxy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxy"
+          },
+          "proxy_tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxy Tiktok"
+          },
+          "twc_tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twc Tiktok"
+          },
+          "download": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download"
+          },
+          "max_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Size"
+          },
+          "chunk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
+          },
+          "max_retry": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Retry"
+          },
+          "max_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
+          },
+          "run_command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Command"
+          },
+          "ffmpeg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ffmpeg"
+          },
+          "live_qualities": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Qualities"
+          },
+          "douyin_platform": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Douyin Platform"
+          },
+          "tiktok_platform": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok Platform"
+          },
+          "browser_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrowserInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "browser_info_tiktok": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TikTokBrowserInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "Settings",
+        "description": "管理接口直接返回此对象，无 DataResponse 外壳。可能含敏感 Cookie。POST 更新当前进程参数并重建客户端，处理函数不直接保存 settings.json。完整字段和默认值以此模型为准。"
+      },
+      "ShortUrl": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "抖音分享文本或分享链接。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ShortUrl"
+      },
+      "TikTokBrowserInfo": {
+        "properties": {
+          "User-Agent": {
+            "type": "string",
+            "title": "User-Agent",
+            "default": ""
+          },
+          "app_language": {
+            "type": "string",
+            "title": "App Language",
+            "default": ""
+          },
+          "browser_language": {
+            "type": "string",
+            "title": "Browser Language",
+            "default": ""
+          },
+          "browser_name": {
+            "type": "string",
+            "title": "Browser Name",
+            "default": ""
+          },
+          "browser_platform": {
+            "type": "string",
+            "title": "Browser Platform",
+            "default": ""
+          },
+          "browser_version": {
+            "type": "string",
+            "title": "Browser Version",
+            "default": ""
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "default": ""
+          },
+          "os": {
+            "type": "string",
+            "title": "Os",
+            "default": ""
+          },
+          "priority_region": {
+            "type": "string",
+            "title": "Priority Region",
+            "default": ""
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "default": ""
+          },
+          "tz_name": {
+            "type": "string",
+            "title": "Tz Name",
+            "default": ""
+          },
+          "webcast_language": {
+            "type": "string",
+            "title": "Webcast Language",
+            "default": ""
+          },
+          "device_id": {
+            "type": "string",
+            "title": "Device Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "TikTokBrowserInfo"
+      },
+      "UrlResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "格式化后的时间字符串",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "params",
+          "time"
+        ],
+        "title": "UrlResponse",
+        "description": "分享解析响应，使用 url 而非 data；失败时 url=null。"
+      },
+      "UserSearch": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword",
+            "description": "非空关键词。"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages",
+            "default": 1,
+            "description": "最大请求页数，正整数；服务端在本次 HTTP 请求内完成多页采集。"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0,
+            "description": "搜索起始偏移，通常为 0；后续由服务端自动翻页。"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Count",
+            "default": 10,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          },
+          "channel": {
+            "type": "integer",
+            "const": 2,
+            "title": "Channel",
+            "default": 2,
+            "description": "当前 URL 固定的搜索类型，建议省略；不能跨路由更改。"
+          },
+          "douyin_user_fans": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "title": "Douyin User Fans",
+            "default": 0,
+            "description": "0 不限；1 <1000；2 1000～1万；3 1万～10万；4 10万～100万；5 >100万。"
+          },
+          "douyin_user_type": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Douyin User Type",
+            "default": 0,
+            "description": "0 不限；1 普通用户；2 企业认证；3 个人认证。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keyword"
+        ],
+        "title": "UserSearch"
+      },
+      "UserSearchRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "source=false 时的整理字段参考；提取器未逐字段强制校验，平台缺失值可能为空字符串等。",
+        "properties": {
+          "collection_time": {
+            "type": "string",
+            "description": "采集时间，使用服务端日期格式。"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "清理后的昵称。"
+          },
+          "signature": {
+            "type": "string",
+            "description": "作者签名。"
+          },
+          "uid": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者 UID。"
+          },
+          "sec_uid": {
+            "type": "string",
+            "description": "作者 sec_uid。"
+          },
+          "unique_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者公开抖音号等标识，可能为空。"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像地址。"
+          },
+          "short_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "用户短 ID。"
+          },
+          "verify": {
+            "type": "string",
+            "description": "个人认证信息。"
+          },
+          "enterprise": {
+            "type": "string",
+            "description": "企业认证信息。"
+          },
+          "follower_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "粉丝数，缺失可能为 -1。"
+          },
+          "total_favorited": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "获赞数，缺失可能为 -1。"
+          }
+        }
+      },
+      "UserSearchResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/UserSearchRecord"
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "整理记录、source=true 原始条目或 null；原始字段随抖音变化。"
+              }
+            }
+          }
+        ]
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VideoSearch": {
+        "properties": {
+          "cookie": {
+            "type": "string",
+            "title": "Cookie",
+            "default": "",
+            "description": "临时 Cookie；通常省略，使用服务端 DOUYIN_COOKIE。非空值会在 params 回显，请勿公开记录。"
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": "",
+            "description": "临时代理 URL；空字符串使用已有客户端配置。不可传 null。"
+          },
+          "source": {
+            "type": "boolean",
+            "title": "Source",
+            "default": false,
+            "description": "false 返回整理字段；true 返回原始采集条目，仍有统一响应外壳且不含通用下一页游标。"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword",
+            "description": "非空关键词。"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages",
+            "default": 1,
+            "description": "最大请求页数，正整数；服务端在本次 HTTP 请求内完成多页采集。"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0,
+            "description": "搜索起始偏移，通常为 0；后续由服务端自动翻页。"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Count",
+            "default": 10,
+            "description": "每页请求数量，不保证平台精确返回该条数。"
+          },
+          "channel": {
+            "type": "integer",
+            "const": 1,
+            "title": "Channel",
+            "default": 1,
+            "description": "当前 URL 固定的搜索类型，建议省略；不能跨路由更改。"
+          },
+          "sort_type": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Sort Type",
+            "default": 0,
+            "description": "0 综合排序；1 最多点赞；2 最新发布。"
+          },
+          "publish_time": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              7,
+              180
+            ],
+            "title": "Publish Time",
+            "default": 0,
+            "description": "0 不限；1 一天内；7 一周内；180 半年内。"
+          },
+          "duration": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Duration",
+            "default": 0,
+            "description": "0 不限；1 一分钟以内；2 一到五分钟；3 五分钟以上。"
+          },
+          "search_range": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Search Range",
+            "default": 0,
+            "description": "0 不限；1 最近看过；2 还未看过；3 关注的人。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keyword"
+        ],
+        "title": "VideoSearch"
+      },
+      "WorkListResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/WorkRecord"
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "整理记录、source=true 原始条目或 null；原始字段随抖音变化。"
+              }
+            }
+          }
+        ]
+      },
+      "WorkRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "source=false 时的整理字段参考；提取器未逐字段强制校验，平台缺失值可能为空字符串等。",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作品 ID，调用方统一按字符串处理。"
+          },
+          "desc": {
+            "type": "string",
+            "description": "整理后的作品描述。"
+          },
+          "type": {
+            "type": "string",
+            "description": "作品类型文本，受语言配置影响。"
+          },
+          "collection_time": {
+            "type": "string",
+            "description": "采集时间，使用服务端日期格式。"
+          },
+          "create_timestamp": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Unix 秒，缺失时可能为 0。"
+          },
+          "create_time": {
+            "type": "string",
+            "description": "格式化发布时间。"
+          },
+          "text_extra": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "话题名称。"
+          },
+          "duration": {
+            "type": "string",
+            "description": "HH:MM:SS。"
+          },
+          "height": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "媒体高度，缺失可能为 -1。"
+          },
+          "width": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "媒体宽度，缺失可能为 -1。"
+          },
+          "downloads": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "视频 URL 或图片/实况 URL 数组；链接可能过期。"
+          },
+          "uri": {
+            "type": "string",
+            "description": "视频 URI，不一定是可访问 URL。"
+          },
+          "dynamic_cover": {
+            "type": "string",
+            "description": "动态封面 URL。"
+          },
+          "static_cover": {
+            "type": "string",
+            "description": "静态封面 URL。"
+          },
+          "share_url": {
+            "type": "string",
+            "description": "作品网页地址。"
+          },
+          "uid": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者 UID。"
+          },
+          "sec_uid": {
+            "type": "string",
+            "description": "作者 sec_uid。"
+          },
+          "unique_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "作者公开抖音号等标识，可能为空。"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "清理后的昵称。"
+          },
+          "mark": {
+            "type": "string",
+            "description": "记录标记。"
+          },
+          "signature": {
+            "type": "string",
+            "description": "作者签名。"
+          },
+          "user_age": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "年龄信息，缺失可能为 -1。"
+          },
+          "music_author": {
+            "type": "string",
+            "description": "音乐作者。"
+          },
+          "music_title": {
+            "type": "string",
+            "description": "音乐标题。"
+          },
+          "music_url": {
+            "type": "string",
+            "description": "音乐地址。"
+          },
+          "tag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "分类标签。"
+          },
+          "extra": {
+            "type": "string",
+            "description": "额外信息文本，非空时可能为 JSON 文本。"
+          },
+          "is_top": {
+            "type": [
+              "integer",
+              "boolean",
+              "string"
+            ],
+            "description": "平台置顶标识原值，常见 0/1。"
+          },
+          "digg_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "平台声明的统计数，缺失可能为 -1。"
+          },
+          "comment_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "平台声明的统计数，缺失可能为 -1。"
+          },
+          "collect_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "平台声明的统计数，缺失可能为 -1。"
+          },
+          "share_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "平台声明的统计数，缺失可能为 -1。"
+          },
+          "play_count": {
+            "type": [
+              "integer",
+              "number",
+              "string"
+            ],
+            "description": "平台声明的统计数，缺失可能为 -1。"
+          }
+        }
+      },
+      "WorkResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DataResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WorkRecord"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "整理记录、source=true 原始条目或 null；原始字段随抖音变化。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "ApiToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "token",
+        "description": "传部署方提供的 API Token。当前 VALID_TOKENS 非空，必须鉴权。API_TOKEN 优先于 DOUK_API_TOKEN 选择环境令牌，VALID_TOKENS 中的值也同时有效；部署方应清理示例令牌。不是抖音 Cookie，也不是 Authorization Bearer。"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5555",
+      "description": "本机默认地址；部署后替换为实际 Base URL"
+    }
+  ],
+  "externalDocs": {
+    "description": "完整中文对接说明",
+    "url": "https://github.com/alexcode2024/TikTokDownloader-API/blob/master/docs/DOUYIN_API_REFERENCE.md"
+  },
+  "security": [
+    {
+      "ApiToken": []
+    }
+  ]
+}

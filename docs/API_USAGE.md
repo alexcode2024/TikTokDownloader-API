@@ -1,5 +1,7 @@
 # DouK-Downloader API 使用说明
 
+> 第三方项目对接抖音接口请优先阅读 [抖音 Web API 对接说明](DOUYIN_API_REFERENCE.md) 和 [OpenAPI 定义](openapi.douyin.json)。本文部分历史说明与当前实现不同，尤其“默认无需认证”：当前 `VALID_TOKENS` 非空，需要有效的 `token` 请求头。
+
 ## 目录
 - [API 概述](#api-概述)
 - [认证说明](#认证说明)
@@ -34,8 +36,8 @@
 
 ## 认证说明
 
-### Token 认证（可选）
-默认情况下，API 不需要认证。如需启用认证，需修改 `src/custom/function.py` 中的 `is_valid_token()` 函数。
+### Token 认证
+当前代码的 `VALID_TOKENS` 包含示例令牌，因此需要提供有效的 `token` 请求头。服务端可通过 `API_TOKEN` 或 `DOUK_API_TOKEN` 环境变量配置令牌；代码中的允许列表也同时生效，部署方应清理示例令牌。只有环境令牌和允许列表都为空时，才允许省略令牌访问。完整规则见 [认证与鉴权](DOUYIN_API_REFERENCE.md#2-认证与鉴权)。
 
 #### 启用认证后的使用方式
 ```bash

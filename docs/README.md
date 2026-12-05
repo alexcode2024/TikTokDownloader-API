@@ -21,6 +21,8 @@
   - 配置文件说明
 
 ### 🔧 使用指南
+- **[抖音 Web API 对接说明](./DOUYIN_API_REFERENCE.md)** - 第三方项目对接文档，包含完整参数、鉴权、响应字段、错误处理和调用示例
+- **[抖音 OpenAPI 3.1 定义](./openapi.douyin.json)** - 可导入接口开发工具的机器可读定义
 - **[API 使用说明](./API_USAGE.md)** - API 接口完整文档
   - API 概述
   - 抖音 API 接口
