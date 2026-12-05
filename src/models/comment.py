@@ -19,3 +19,7 @@ class Comment(APIModel):
         gt=0,
     )
     reply: bool = False
+    reply_pages: int = Field(
+        1,
+        gt=0,
+    )

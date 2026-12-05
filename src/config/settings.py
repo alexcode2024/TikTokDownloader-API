@@ -167,7 +167,7 @@ class Settings:
                 "建议根据实际使用需求修改配置文件 settings.json！\n"
             ),
         )
-        return self.default
+        return self.default.copy()
 
     def read(self) -> dict:
         """读取配置文件，如果没有配置文件，则生成配置文件"""
@@ -176,7 +176,7 @@ class Settings:
             if self.path.exists():
                 with self.path.open("r", encoding=self.encode) as f:
                     return self.__check(load(f))
-            return self.__create()  # 生成的默认配置文件必须设置 cookie 才可以正常运行
+            return self.__check(self.__create())
         except JSONDecodeError:
             self.console.error(
                 _("配置文件 settings.json 格式错误，请检查 JSON 格式！"),

@@ -334,11 +334,12 @@ class APIServer(TikTok):
                 - **proxy**: 代理；可选参数
                 - **source**: 是否返回原始响应数据；可选参数，默认值：False
                 - **detail_id**: 抖音作品 ID；必需参数
-                - **pages**: 最大请求次数；可选参数
+                - **pages**: 顶层评论最大请求页数；可选参数，默认值：1
                 - **cursor**: 可选参数
                 - **count**: 可选参数
                 - **count_reply**: 可选参数
                 - **reply**: 可选参数，默认值：False
+                - **reply_pages**: 每条顶层评论的回复最大请求页数；可选参数，默认值：1；仅 reply=True 时生效，与 pages 独立计数
                 """)
             ),
             tags=[_("抖音")],
@@ -357,6 +358,7 @@ class APIServer(TikTok):
                 count=extract.count,
                 count_reply=extract.count_reply,
                 reply=extract.reply,
+                reply_pages=extract.reply_pages,
             ):
                 return self.success_response(extract, data)
             return self.failed_response(extract)

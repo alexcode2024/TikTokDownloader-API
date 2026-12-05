@@ -2,7 +2,7 @@ from time import time
 from typing import TYPE_CHECKING, Callable, Coroutine, Type, Union
 from urllib.parse import quote, urlencode
 
-from httpx import AsyncClient, get, post
+from httpx import AsyncClient, Headers, Request, get, post
 from rich.progress import (
     BarColumn,
     Progress,
@@ -253,6 +253,8 @@ class API:
         params = self.deal_url_params(
             params,
             encryption,
+            data=data if method == "POST" else None,
+            headers=headers or self.headers,
         )
         match (method, bool(self.proxy)):
             case ("GET", False):
@@ -425,6 +427,8 @@ class API:
         self,
         params: dict,
         method="GET",
+        data: dict = None,
+        headers: dict = None,
         **kwargs,
     ) -> str:
         if params:
@@ -432,7 +436,15 @@ class API:
                 params,
                 quote_via=quote,
             )
-            params += f"&a_bogus={self.ab.get_value(params, method)}"
+            body = (
+                Request("POST", self.domain, data=data).content.decode() if data else ""
+            )
+            signature = self.ab.get_value(
+                params,
+                body=body,
+                content_type=Headers(headers or {}).get("content-type", ""),
+            )
+            params += f"&a_bogus={quote(signature, safe='')}"
             return params
         return ""
 

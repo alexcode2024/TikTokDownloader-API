@@ -21,13 +21,14 @@ class Comment(API):
         count: int = 20,
         count_reply: int = 3,
         reply: bool = False,
+        reply_pages: int = 1,
     ):
         super().__init__(params, cookie, proxy)
         self.params_object = params
         self.cookie = cookie
         self.proxy = proxy
         self.item_id = detail_id
-        self.pages = pages or params.max_pages
+        self.pages = params.max_pages if pages is None else pages
         self.cursor = cursor
         self.count = count
         self.count_reply = count_reply
@@ -37,6 +38,7 @@ class Comment(API):
         self.progress = None
         self.task_id = None
         self.reply = reply
+        self.reply_pages = reply_pages
 
     def generate_params(
         self,
@@ -135,6 +137,7 @@ class Comment(API):
     ):
         while not self.finished and self.pages > 0:
             self.progress.update(self.task_id)
+            self.current_page = []
             await self.run_single(
                 data_key,
                 error_text,
@@ -164,17 +167,13 @@ class Comment(API):
                 self.proxy,
                 self.item_id,
                 reply_id,
-                self.pages,
+                self.reply_pages,
                 cursor=0,
                 count=self.count_reply,
                 progress=self.progress,
                 task_id=self.task_id,
             )
             self.response.extend(await reply.run())
-            if (p := reply.pages) > 1:
-                self.pages = p
-            else:
-                break
 
     def check_response(
         self,
@@ -223,7 +222,7 @@ class Reply(Comment):
         )
         self.item_id = detail_id
         self.comment_id = comment_id
-        self.pages = pages or params.max_pages
+        self.pages = params.max_pages if pages is None else pages
         self.cursor = cursor
         self.count = count
         self.api = f"{self.domain}aweme/v1/web/comment/list/reply/"
